@@ -28,7 +28,25 @@ Then set these values in `.env.local`:
 
 ### Set up the databases
 
-- **SQLite (users and sessions):** nothing to do. `data/howtags.db` is created on first use. It is for development only and is gitignored.
+- **SQLite (users and sessions):** nothing to do. `data/howtags.db` is created on first use. It is for development only and is gitignored. The app creates these tables for you (shortened here; the full schema is in `lib/users/store.ts`):
+
+      CREATE TABLE users (
+        id            TEXT PRIMARY KEY,
+        email_hmac    TEXT NOT NULL UNIQUE,
+        handle        TEXT NOT NULL UNIQUE,
+        username      TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at    TEXT NOT NULL,
+        role          TEXT NOT NULL DEFAULT 'user',   -- user, moderator or admin
+        can_post      INTEGER NOT NULL DEFAULT 1      -- 0 or 1
+      );
+
+      CREATE TABLE sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TEXT NOT NULL
+      );
+
 - **Postgres (pages):** pages are read from a `pages` table with `pid` and `markdown` columns. The repo has no migration yet, so here is an example table:
 
       CREATE TABLE pages (
