@@ -1,6 +1,6 @@
-import ReactMarkdown from 'react-markdown';
-import pool from '@/lib/db';
 import { notFound } from 'next/navigation';
+import { getPageMarkdown } from '@/lib/pages';
+import { MarkdownView } from './MarkdownView';
 
 export const instant = false;
 
@@ -8,12 +8,7 @@ async function MarkdownContent({ pid }: { pid: string }) {
     let pageMd: string | undefined;
 
     try {
-        const res = await pool.query(
-            'SELECT markdown FROM pages WHERE pid = $1',
-            [pid]
-        );
-
-        pageMd = res.rows[0]?.markdown;
+        pageMd = await getPageMarkdown(pid);
     } catch (err) {
         console.error('Database query error:', err);
         return <p>Error loading this page content.</p>
@@ -23,7 +18,7 @@ async function MarkdownContent({ pid }: { pid: string }) {
         notFound();
     }
 
-    return <ReactMarkdown>{pageMd}</ReactMarkdown>
+    return <MarkdownView markdown={pageMd} />
 }
 
 interface MarkdownPageProps {
