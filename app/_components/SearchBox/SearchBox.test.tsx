@@ -6,22 +6,20 @@ import userEvent from '@testing-library/user-event';
 import { SearchBox } from './SearchBox';
 
 describe('SearchBox Component', () => {
-  const mockTagList = ['react', 'nextjs', 'typescript'];
-
   // Clean up the DOM after each test so components don't accumulate
   afterEach(() => {
     cleanup();
   });
 
   it('renders the search box with placeholder', () => {
-    render(<SearchBox tagList={mockTagList} />);
+    render(<SearchBox />);
     const input = screen.getByPlaceholderText('Input a tag...');
     expect(input).toBeInTheDocument();
   });
 
   it('adds a valid tag when space is pressed and clears the input', async () => {
     const user = userEvent.setup();
-    render(<SearchBox tagList={mockTagList} />);
+    render(<SearchBox />);
 
     const input = screen.getByPlaceholderText('Input a tag...');
 
@@ -34,24 +32,34 @@ describe('SearchBox Component', () => {
     expect(input).toHaveValue('');
   });
 
-  it('does not add a tag if it is not in the allowed tagList', async () => {
+  it('accepts any tag, not just a predefined list', async () => {
     const user = userEvent.setup();
-    render(<SearchBox tagList={mockTagList} />);
+    render(<SearchBox />);
 
     const input = screen.getByPlaceholderText('Input a tag...');
 
-    // Type an invalid tag and hit space
+    await user.type(input, 'some-new-tag ');
+
+    expect(screen.getByText('some-new-tag')).toBeInTheDocument();
+    expect(input).toHaveValue('');
+  });
+
+  it('lowercases tags and does not add duplicates', async () => {
+    const user = userEvent.setup();
+    render(<SearchBox />);
+
+    const input = screen.getByPlaceholderText('Input a tag...');
+
+    await user.type(input, 'Python ');
     await user.type(input, 'python ');
 
-    // Ensure it was not added as a pill
-    const tagPill = screen.queryByText('python');
-    expect(tagPill).not.toBeInTheDocument();
-    expect(input).toHaveValue('');
+    expect(screen.getAllByText('python')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /remove .* tag/i })).toHaveLength(1);
   });
 
   it('removes a tag when the remove button is clicked', async () => {
     const user = userEvent.setup();
-    render(<SearchBox tagList={mockTagList} />);
+    render(<SearchBox />);
 
     const input = screen.getByPlaceholderText('Input a tag...');
 
@@ -69,7 +77,7 @@ describe('SearchBox Component', () => {
 
   it('removes the last tag when Backspace is pressed on an empty input', async () => {
     const user = userEvent.setup();
-    render(<SearchBox tagList={mockTagList} />);
+    render(<SearchBox />);
 
     const input = screen.getByPlaceholderText('Input a tag...');
 
