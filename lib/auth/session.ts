@@ -1,5 +1,4 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
@@ -7,19 +6,14 @@ import { AdminProfile } from "@/lib/users/AdminProfile";
 import { getUserStore } from "@/lib/users/db";
 import { ModeratorProfile } from "@/lib/users/ModeratorProfile";
 import { UserProfile, type PublicProfile } from "@/lib/users/UserProfile";
+import { hashToken, newToken } from "./token";
 
 export const COOKIE_NAME = "howtags_session";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
-// The database keeps only this hash, so a leaked database file can't be used
-// to sign in as anyone.
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 /** Signs the user in. Call only from a Server Action or Route Handler. */
 export async function startSession(userId: string): Promise<void> {
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
   getUserStore().createSession(hashToken(token), userId, expiresAt);
 

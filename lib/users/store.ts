@@ -137,6 +137,20 @@ export interface SessionStore {
   /** Returns the session's user id, or undefined if missing or expired. */
   findSessionUserId(tokenHash: string): string | undefined;
   deleteSession(tokenHash: string): void;
+  /** Signs the user out everywhere. */
+  deleteUserSessions(userId: string): void;
+}
+
+/** Persistence for password reset links. Like sessions, only token hashes are stored. */
+export interface PasswordResetStore {
+  /** Also deletes any links that have already expired. */
+  createPasswordReset(tokenHash: string, userId: string, expiresAt: string): void;
+  /** Returns the link's user id, or undefined if missing or expired. */
+  findPasswordResetUserId(tokenHash: string): string | undefined;
+  /** How many unexpired links the user has. */
+  countPasswordResets(userId: string): number;
+  deletePasswordReset(tokenHash: string): void;
+  deleteUserPasswordResets(userId: string): void;
 }
 
 // Defined in email.ts so UserProfile can throw it without loading SQLite.
@@ -212,6 +226,15 @@ const MIGRATIONS = [
   CREATE INDEX moderation_log_actor_id ON moderation_log (actor_id);
   CREATE INDEX moderation_log_post_id ON moderation_log (post_id);
   `,
+  // 3: password reset links.
+  `
+  CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX password_resets_user_id ON password_resets (user_id);
+  `,
 ];
 
 // The current UTC time in the same format as Date.toISOString(), which is how
@@ -263,7 +286,7 @@ interface ModerationRow {
   created_at: string;
 }
 
-export class SqliteUserStore implements UserStore, SessionStore, ModerationStore {
+export class SqliteUserStore implements UserStore, SessionStore, PasswordResetStore, ModerationStore {
   readonly #db: DatabaseSync;
 
   /** `file` defaults to data/howtags.db; pass ":memory:" for tests. */
@@ -493,6 +516,39 @@ export class SqliteUserStore implements UserStore, SessionStore, ModerationStore
 
   deleteSession(tokenHash: string): void {
     this.#db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
+  }
+
+  deleteUserSessions(userId: string): void {
+    this.#db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+  }
+
+  createPasswordReset(tokenHash: string, userId: string, expiresAt: string): void {
+    this.#db.prepare(`DELETE FROM password_resets WHERE expires_at <= ${SQL_NOW}`).run();
+    this.#db
+      .prepare("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+      .run(tokenHash, userId, expiresAt);
+  }
+
+  findPasswordResetUserId(tokenHash: string): string | undefined {
+    const row = this.#db
+      .prepare(`SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ${SQL_NOW}`)
+      .get(tokenHash) as { user_id: string } | undefined;
+    return row?.user_id;
+  }
+
+  countPasswordResets(userId: string): number {
+    const row = this.#db
+      .prepare(`SELECT COUNT(*) AS n FROM password_resets WHERE user_id = ? AND expires_at > ${SQL_NOW}`)
+      .get(userId) as { n: number };
+    return row.n;
+  }
+
+  deletePasswordReset(tokenHash: string): void {
+    this.#db.prepare("DELETE FROM password_resets WHERE token_hash = ?").run(tokenHash);
+  }
+
+  deleteUserPasswordResets(userId: string): void {
+    this.#db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(userId);
   }
 
   close(): void {

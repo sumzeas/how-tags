@@ -34,6 +34,7 @@ export function SignInForm() {
       <button type="submit" disabled={pending} className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-50">
         {pending ? "Signing in…" : "Sign in"}
       </button>
+      <Link href="/forgot-password" className="text-sm underline">Forgot your password?</Link>
       <p className="text-sm">
         New here? <Link href="/sign-up" className="underline">Create an account</Link>
       </p>
