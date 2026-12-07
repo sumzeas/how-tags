@@ -196,7 +196,7 @@ describe("migration", () => {
     // Build a current database, then roll it back to user_version 1.
     new SqliteUserStore(file).close();
     const old = new DatabaseSync(file);
-    old.exec("DROP TABLE post_locks; DROP TABLE moderation_log; PRAGMA user_version = 1;");
+    old.exec("DROP TABLE post_locks; DROP TABLE moderation_log; DROP TABLE password_resets; PRAGMA user_version = 1;");
     old.close();
 
     const upgraded = new SqliteUserStore(file);
@@ -207,7 +207,7 @@ describe("migration", () => {
       upgraded.close();
     }
     const check = new DatabaseSync(file);
-    expect(check.prepare("PRAGMA user_version").get()).toEqual({ user_version: 2 });
+    expect(check.prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
     check.close();
     rmSync(dir, { recursive: true, force: true });
   });

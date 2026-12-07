@@ -20,10 +20,8 @@ import type { NewUserRecord, UserRecord, UserStore } from "./store";
 // NOTE: The sign-up feature must tell users their email is never shared with
 // advertisers.
 //
-// TODO(password recovery): sending reset emails needs a readable copy of the
-// address. When adding it, store an AES-256-GCM encrypted copy (key in
-// EMAIL_ENCRYPTION_KEY) and fill it in at each user's next sign-in, since they
-// type the email then. Keep emailHmac for lookups.
+// Password recovery is in lib/auth/passwordReset.ts. It doesn't need a stored
+// email either: the link goes to the address the user types.
 
 const USERNAME_MAX_LENGTH = 32;
 const HANDLE_ATTEMPTS = 10;
