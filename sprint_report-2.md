@@ -1,5 +1,4 @@
 # Sprint 2 Report 
-Video Link: 
 ## What's New (User Facing)
  * Feature 1: Sign up, sign in, and sign out
  * Feature 2: Account deletion from the profile page
