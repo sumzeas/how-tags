@@ -5,11 +5,8 @@ import pool from '@/lib/db';
  * page exists. Database errors are thrown to the caller.
  */
 export async function getPageMarkdown(pid: string): Promise<string | undefined> {
-    // pages.pid is a bigint: anything that isn't a whole number can't be a page.
-    if (!/^\d+$/.test(pid)) {
-        return undefined;
-    }
-
+    // pages.pid is text, so any string can be a pid. It's always passed as a
+    // query parameter, never put in the SQL text.
     const res = await pool.query<{ markdown: string }>(
         'SELECT markdown FROM pages WHERE pid = $1',
         [pid]
