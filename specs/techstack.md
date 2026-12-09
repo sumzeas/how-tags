@@ -3,4 +3,6 @@
 - React
 - React-markdown
 - Postgres
-- Redis
+- SQLite
+- Brevo (third-party emailing service)
+- Docker
