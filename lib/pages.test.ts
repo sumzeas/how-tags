@@ -29,13 +29,20 @@ describe('getPageMarkdown', () => {
         expect(params).toEqual(['42']);
     });
 
-    it.each(['abc', '', '-1', '1.5', "1'; DROP TABLE pages; --"])(
-        'returns undefined without querying for a non-numeric pid %j',
-        async (pid) => {
-            await expect(getPageMarkdown(pid)).resolves.toBeUndefined();
-            expect(query).not.toHaveBeenCalled();
-        }
-    );
+    it('looks up text pids such as "hello"', async () => {
+        query.mockResolvedValue({ rows: [{ markdown: '# Hi' }] });
+        await expect(getPageMarkdown('hello')).resolves.toBe('# Hi');
+        expect(query.mock.calls[0][1]).toEqual(['hello']);
+    });
+
+    it('passes SQL-looking pids only as a parameter', async () => {
+        const pid = "1'; DROP TABLE pages; --";
+        query.mockResolvedValue({ rows: [] });
+        await expect(getPageMarkdown(pid)).resolves.toBeUndefined();
+        const [sql, params] = query.mock.calls[0];
+        expect(sql).not.toContain('DROP');
+        expect(params).toEqual([pid]);
+    });
 
     it('lets database errors propagate', async () => {
         query.mockRejectedValue(new Error('connection refused'));
